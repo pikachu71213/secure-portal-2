@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Visitor Registration System</title>
+  <style>
+    /* ─── Reset & Base ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --c1: #0f0c29;
+      --c2: #302b63;
+      --c3: #24243e;
+      --accent: #7b5ea7;
+      --accent2: #4f8ef7;
+      --neon: #a78bfa;
+      --glass: rgba(255,255,255,0.07);
+      --glass-border: rgba(255,255,255,0.15);
+      --text: #f1f0f7;
+      --muted: rgba(241,240,247,0.55);
+      --radius: 18px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 48px rgba(0,0,0,0.55), 0 2px 12px rgba(123,94,167,0.18);
+      --input-bg: rgba(255,255,255,0.06);
+      --input-border: rgba(167,139,250,0.25);
+      --input-focus: rgba(167,139,250,0.65);
+      --success: #34d399;
+      --error: #f87171;
+      --transition: 0.22s cubic-bezier(.4,0,.2,1);
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, var(--c1) 0%, var(--c2) 50%, var(--c3) 100%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1rem 3rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated orbs in the background */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, #7b5ea7, transparent 70%);
+      top: -80px; left: -100px;
+      animation: orbA 14s ease-in-out infinite alternate;
+    }
+    body::after {
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, #4f8ef7, transparent 70%);
+      bottom: -80px; right: -100px;
+      animation: orbB 18s ease-in-out infinite alternate;
+    }
+    @keyframes orbA { to { transform: translate(80px, 60px); } }
+    @keyframes orbB { to { transform: translate(-60px, -80px); } }
+
+    /* ─── Header ─── */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      position: relative; z-index: 1;
+      animation: fadeDown 0.6s ease both;
+    }
+    .header-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(167,139,250,0.13);
+      border: 1px solid rgba(167,139,250,0.32);
+      border-radius: 100px;
+      padding: 5px 16px;
+      font-size: 12.5px;
+      color: var(--neon);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .header-badge span { font-size: 14px; }
+    header h1 {
+      font-size: clamp(1.7rem, 4vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      background: linear-gradient(100deg, #e2d9f3 20%, #a78bfa 55%, #60a5fa 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.15;
+    }
+    header p {
+      margin-top: .45rem;
+      color: var(--muted);
+      font-size: 1rem;
+      letter-spacing: .03em;
+    }
+
+    /* ─── Card ─── */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(1.4);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 580px;
+      padding: 2.2rem 2rem;
+      position: relative;
+      z-index: 1;
+      animation: fadeUp 0.55s ease both 0.1s;
+    }
+
+    @keyframes fadeDown { from { opacity:0; transform: translateY(-22px); } to { opacity:1; transform: none; } }
+    @keyframes fadeUp   { from { opacity:0; transform: translateY(28px);  } to { opacity:1; transform: none; } }
+
+    /* ─── Section labels ─── */
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--neon);
+      margin-bottom: .75rem;
+      margin-top: 1.6rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-label:first-of-type { margin-top: 0; }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(167,139,250,0.28), transparent);
+    }
+
+    /* ─── Form grid ─── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .form-grid .span2 { grid-column: span 2; }
+
+    @media (max-width: 500px) {
+      .card { padding: 1.4rem 1rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .span2 { grid-column: span 1; }
+    }
+
+    /* ─── Input group ─── */
+    .input-group {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-group .icon {
+      position: absolute;
+      left: 13px;
+      top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px;
+      pointer-events: none;
+      opacity: .55;
+      color: var(--neon);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .input-group .icon svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: .95rem;
+      padding: 11px 14px 11px 42px;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      appearance: none;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+    input::placeholder { color: var(--muted); font-size: .88rem; }
+    input:hover { border-color: rgba(167,139,250,0.45); background: rgba(255,255,255,0.09); }
+    input:focus {
+      border-color: var(--input-focus);
+      box-shadow: 0 0 0 3px rgba(167,139,250,0.18);
+      background: rgba(255,255,255,0.10);
+    }
+    input.error { border-color: var(--error) !important; box-shadow: 0 0 0 3px rgba(248,113,113,0.15) !important; }
+
+    .field-error {
+      font-size: 11.5px;
+      color: var(--error);
+      margin-top: 4px;
+      display: none;
+    }
+    .field-error.visible { display: block; animation: shake .3s ease; }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)}
+      25%{transform:translateX(-5px)}
+      75%{transform:translateX(5px)}
+    }
+
+    /* ─── Webcam section ─── */
+    .webcam-wrapper {
+      background: rgba(0,0,0,0.22);
+      border: 1px dashed rgba(167,139,250,0.3);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 4/3;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #video, #canvas {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      border-radius: calc(var(--radius-sm) - 2px);
+      display: block;
+    }
+    #canvas { display: none; position: absolute; inset: 0; }
+    .cam-placeholder {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      color: var(--muted);
+    }
+    .cam-placeholder svg { width: 48px; height: 48px; opacity: .4; }
+    .cam-placeholder p { font-size: .82rem; }
+
+    /* Captured overlay badge */
+    .captured-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: rgba(52,211,153,0.2);
+      border: 1px solid rgba(52,211,153,0.5);
+      color: #34d399;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: .06em;
+      padding: 3px 10px;
+      border-radius: 100px;
+      display: none;
+    }
+    .captured-badge.visible { display: block; animation: popIn .3s ease; }
+    @keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+    /* ─── Button row ─── */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 120px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition), background var(--transition);
+      letter-spacing: .02em;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text);
+    }
+    .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+
+    .btn-accent {
+      background: linear-gradient(135deg, #7b5ea7, #4f8ef7);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(79,142,247,0.3);
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: linear-gradient(135deg, #8b6db7, #60a0ff);
+      box-shadow: 0 6px 24px rgba(79,142,247,0.42);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(167,139,250,0.35);
+      font-size: 1rem;
+      padding: 13px 24px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #b79cfb, #70b5fb);
+      box-shadow: 0 6px 28px rgba(167,139,250,0.45);
+      transform: translateY(-1px);
+    }
+
+    /* ─── Submit row ─── */
+    .submit-row { margin-top: 1.6rem; }
+    .btn-primary { width: 100%; }
+
+    /* Spinner */
+    .spinner {
+      width: 17px; height: 17px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading .spinner { display: block; }
+    .loading .btn-label { display: none; }
+
+    /* ─── Toast / Success ─── */
+    #toast {
+      position: fixed;
+      bottom: 2rem; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(30,25,60,0.95);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(52,211,153,0.4);
+      color: #34d399;
+      padding: 14px 24px;
+      border-radius: 100px;
+      font-weight: 600;
+      font-size: .92rem;
+      z-index: 9999;
+      display: flex; align-items: center; gap: 9px;
+      transition: transform 0.4s cubic-bezier(.4,0,.2,1), opacity 0.4s ease;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.error-toast { border-color: rgba(248,113,113,0.4); color: var(--error); }
+    #toast svg { width: 18px; height: 18px; }
+
+    /* ─── Divider ─── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(167,139,250,0.2), transparent);
+      margin: 1.6rem 0;
+    }
+
+    /* ─── Footer ─── */
+    footer {
+      margin-top: 1.8rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+      z-index: 1;
+      position: relative;
+    }
+    footer strong { color: var(--neon); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="header-badge">
+      <span>🛡</span> Secure Access Portal
+    </div>
+    <h1>Visitor Registration System</h1>
+    <p>Secure Entry Management</p>
+  </header>
+
+  <!-- ── Main Card ── -->
+  <div class="card" id="mainCard">
+
+    <!-- Personal Info -->
+    <div class="section-label">Personal Information</div>
+    <div class="form-grid">
+
+      <!-- Full Name -->
+      <div style="display:flex; flex-direction:column; gap:4px;" class="span2">
+        <div class="input-group">
+          <span class="icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </span>
+          <input type="text" id="name" placeholder="Full Name" maxlength="80" autocomplete="name" />
+        </div>
+        <span class="field-error" id="nameErr">Please enter your full name.</span>
+      </div>
+
+      <!-- Mobile -->
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="input-group">
+          <span class="icon">
+            <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+          </span>
+          <input type="number" id="mobile" placeholder="Mobile Number" maxlength="10" />
+        </div>
+        <span class="field-error" id="mobileErr">Enter a valid 10-digit number.</span>
+      </div>
+
+      <!-- City -->
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="input-group">
+          <span class="icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          </span>
+          <input type="text" id="city" placeholder="City" maxlength="60" />
+        </div>
+        <span class="field-error" id="cityErr">Please enter your city.</span>
+      </div>
+
+      <!-- Number of People -->
+      <div style="display:flex; flex-direction:column; gap:4px;" class="span2">
+        <div class="input-group">
+          <span class="icon">
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M1 20c0-3.3 3-6 8-6s8 2.7 8 6"/><path d="M16 14c2.5.5 5 2.5 5 6"/></svg>
+          </span>
+          <input type="number" id="people" placeholder="Number of People" min="1" max="500" />
+        </div>
+        <span class="field-error" id="peopleErr">Please enter number of people (min 1).</span>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Webcam Section -->
+    <div class="section-label">Photo Capture</div>
+
+    <div class="webcam-wrapper" id="webcamWrapper">
+      <!-- placeholder shown before camera starts -->
+      <div class="cam-placeholder" id="camPlaceholder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <p>Camera not started</p>
+      </div>
+      <video id="video" autoplay playsinline style="display:none;"></video>
+      <canvas id="canvas"></canvas>
+      <span class="captured-badge" id="capturedBadge">✓ CAPTURED</span>
+    </div>
+
+    <span class="field-error" id="imageErr" style="display:none; margin-top:6px;">Please capture your photo before submitting.</span>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btnStart" onclick="startCamera()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+        Start Camera
+      </button>
+      <button class="btn btn-accent" id="btnCapture" onclick="captureImage()" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/></svg>
+        Capture Photo
+      </button>
+      <button class="btn btn-ghost" id="btnRetake" onclick="retakePhoto()" style="display:none;">
+        ↺ Retake
+      </button>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-row">
+      <button class="btn btn-primary" id="btnSubmit" onclick="submitForm()">
+        <span class="btn-label">Submit Registration</span>
+        <div class="spinner"></div>
+      </button>
+    </div>
+
+  </div><!-- /card -->
+
+  <!-- Footer -->
+  <footer>
+    <p>Powered by <strong>CloudWithAryan</strong> &nbsp;•&nbsp; All data is securely processed</p>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="toastIcon">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toastMsg">Registration Successful!</span>
+  </div>
+
+
+  <script>
+async function uploadToCloudinary(base64Image) {
+  const cloudName = "dslxuuwt1";
+  const uploadPreset = "visitor_upload";
+
+  const formData = new FormData();
+  formData.append("file", base64Image);
+  formData.append("upload_preset", uploadPreset);
+
+  try {
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await res.json();
+    return data.secure_url; // ✅ THIS is your image URL
+  } catch (err) {
+    console.error("Cloudinary upload error:", err);
+    return null;
+  }
+}
+
+
+
+
+    /* ─────────────────────────────────────────────
+       State
+    ───────────────────────────────────────────── */
+    let stream = null;
+    let capturedImageBase64 = null;
+
+    const video    = document.getElementById('video');
+    const canvas   = document.getElementById('canvas');
+    const ctx      = canvas.getContext('2d');
+    const btnStart   = document.getElementById('btnStart');
+    const btnCapture = document.getElementById('btnCapture');
+    const btnRetake  = document.getElementById('btnRetake');
+    const btnSubmit  = document.getElementById('btnSubmit');
+    const capturedBadge  = document.getElementById('capturedBadge');
+    const camPlaceholder = document.getElementById('camPlaceholder');
+
+    /* ─────────────────────────────────────────────
+       Camera
+    ───────────────────────────────────────────── */
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        video.srcObject = stream;
+        video.style.display = 'block';
+        camPlaceholder.style.display = 'none';
+        canvas.style.display = 'none';
+        capturedBadge.classList.remove('visible');
+        capturedImageBase64 = null;
+        btnStart.disabled = true;
+        btnCapture.disabled = false;
+        btnRetake.style.display = 'none';
+        clearError('imageErr');
+      } catch (err) {
+        showToast('Camera access denied or unavailable.', true);
+      }
+    }
+
+    function captureImage() {
+      if (!stream) return;
+      canvas.width  = video.videoWidth  || 640;
+      canvas.height = video.videoHeight || 480;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      capturedImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
+
+      /* show canvas, hide video */
+      canvas.style.display = 'block';
+      video.style.display  = 'none';
+      capturedBadge.classList.add('visible');
+
+      /* stop the stream to free camera */
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+
+      btnStart.disabled = false;
+      btnCapture.disabled = true;
+      btnRetake.style.display = 'flex';
+      clearError('imageErr');
+    }
+
+    function retakePhoto() {
+      canvas.style.display = 'none';
+      capturedBadge.classList.remove('visible');
+      capturedImageBase64 = null;
+      btnStart.disabled = false;
+      btnCapture.disabled = true;
+      btnRetake.style.display = 'none';
+      camPlaceholder.style.display = 'flex';
+      startCamera();
+    }
+
+    /* ─────────────────────────────────────────────
+       Validation helpers
+    ───────────────────────────────────────────── */
+    function showError(id, inputId) {
+      const el = document.getElementById(id);
+      el.classList.add('visible');
+      el.style.display = 'block';
+      if (inputId) document.getElementById(inputId).classList.add('error');
+    }
+    function clearError(id, inputId) {
+      const el = document.getElementById(id);
+      el.classList.remove('visible');
+      el.style.display = 'none';
+      if (inputId) document.getElementById(inputId).classList.remove('error');
+    }
+
+    /* live validation — clear errors on input */
+    ['name','mobile','city','people'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        clearError(id + 'Err', id);
+      });
+    });
+
+    function validate() {
+      let ok = true;
+      const name   = document.getElementById('name').value.trim();
+      const mobile = document.getElementById('mobile').value.trim();
+      const city   = document.getElementById('city').value.trim();
+      const people = document.getElementById('people').value.trim();
+
+      if (!name)   { showError('nameErr',   'name');   ok = false; }
+      if (!/^\d{10}$/.test(mobile)) { showError('mobileErr', 'mobile'); ok = false; }
+      if (!city)   { showError('cityErr',   'city');   ok = false; }
+      if (!people || parseInt(people) < 1) { showError('peopleErr', 'people'); ok = false; }
+      if (!capturedImageBase64) {
+        const imgErr = document.getElementById('imageErr');
+        imgErr.style.display = 'block';
+        imgErr.classList.add('visible');
+        ok = false;
+      }
+      return ok;
+    }
+
+    /* ─────────────────────────────────────────────
+       Submit
+    ───────────────────────────────────────────── */
+    async function submitForm() {
+  if (!validate()) return;
+
+  btnSubmit.classList.add('loading');
+  btnSubmit.disabled = true;
+
+  try {
+    // ✅ STEP 1: Upload image to Cloudinary
+    const imageUrl = await uploadToCloudinary(capturedImageBase64);
+
+    if (!imageUrl) {
+      showToast('Image upload failed!', true);
+      return;
+    }
+
+    // ✅ STEP 2: Send URL (NOT base64)
+    const payload = {
+      name: document.getElementById('name').value.trim(),
+      mobile: document.getElementById('mobile').value.trim(),
+      city: document.getElementById('city').value.trim(),
+      people: document.getElementById('people').value.trim(),
+      image: imageUrl   // ✅ FIXED
+    };
+
+    const API = 'https://script.google.com/macros/s/AKfycbxhqggM-cRovNlidvOaFpTsxs17mERRiZX9d9gNZm9v8LDCja_fXlyzSfmcPs-DaG4/exec';
+
+    await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      mode: 'no-cors'
+    });
+
+    showToast('Registration submitted successfully!', false);
+    resetForm();
+
+  } catch (err) {
+    console.error(err);
+    showToast('Submission failed. Please try again.', true);
+  } finally {
+    btnSubmit.classList.remove('loading');
+    btnSubmit.disabled = false;
+  }
+}
+    /* ─────────────────────────────────────────────
+       Reset
+    ───────────────────────────────────────────── */
+    function resetForm() {
+      ['name','mobile','city','people'].forEach(id => {
+        document.getElementById(id).value = '';
+        clearError(id + 'Err', id);
+      });
+      capturedImageBase64 = null;
+      canvas.style.display = 'none';
+      video.style.display  = 'none';
+      camPlaceholder.style.display = 'flex';
+      capturedBadge.classList.remove('visible');
+      btnCapture.disabled = true;
+      btnStart.disabled   = false;
+      btnRetake.style.display = 'none';
+      document.getElementById('imageErr').style.display = 'none';
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    }
+
+    /* ─────────────────────────────────────────────
+       Toast
+    ───────────────────────────────────────────── */
+    let toastTimer;
+    function showToast(msg, isError = false) {
+      const toast   = document.getElementById('toast');
+      const toastMsg  = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toastMsg.textContent = msg;
+      toast.classList.remove('error-toast');
+      if (isError) {
+        toast.classList.add('error-toast');
+        toastIcon.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+      } else {
+        toastIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+      }
+
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3800);
+    }
+  </script>
+</body>
+</html>
